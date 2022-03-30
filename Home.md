@@ -1,4 +1,4 @@
-## Welcome to the STEP Hardware Repository
+Welcome to the STEP Hardware Repository
 
 [Insert brief description about STEP.]
 
