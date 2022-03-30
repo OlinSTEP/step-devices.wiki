@@ -1,5 +1,3 @@
-# Schematics, PCBs, and KiCad
-
 ## How to setup KiCad
 In STEP, we use an open source electronic design automation tool called KiCad to design all of the hardware we use. In the following section, you'll learn how to setup KiCad so you can have access to all of the work we've already one.
 
