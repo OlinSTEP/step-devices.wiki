@@ -82,7 +82,7 @@ Every symbol in KiCad has a set of symbol properties. By default, this includes 
   * [MPN](): The full part number as specified by the manufacturer (e.g. `STM32F439BIT6`).
   * [Vendor](): The name of the vendor who is selling the part (e.g. `DigiKey`, `Mouser`).
   * [VPN](): The part number as specified by the vendor (e.g. `497-17468-ND`).
-  * [Link](): A url to where we can purchase the part (e.g. `https://www.digikey.com/en/products/detail/stmicroelectronics/STM32F439BIT6/5268309`).
+  * [Buy](): A url to where we can purchase the part (e.g. `https://www.digikey.com/en/products/detail/stmicroelectronics/STM32F439BIT6/5268309`).
   
 **NOTE:** You can click on any of the field names to see more detailed information. All of this information is based on the [KiCad Library Conventions](https://klc.kicad.org/) and the work done by [Olin Electric Motorsports](https://github.com/olin-electric-motorsports/olin-electric-motorsports/tree/main/parts).
 
