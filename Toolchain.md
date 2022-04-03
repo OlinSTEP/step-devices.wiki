@@ -71,6 +71,38 @@ Point Extension (FPv4-SP). It provides floating-point computation functionality 
 the ANSI/IEEE Std 754-2008, IEEE Standard for Binary Floating-Point Arithmetic, referred to as the
 IEEE 754 standard.
 
+#### -mfloat-abi=
+
+#### -I
+
+#### -Og
+
+#### -Wall
+
+#### -fdata-sections
+
+#### -ffunction-sections
+
+#### -g
+
+#### -gdwarf-2
+
+#### -MMD
+
+#### -MP
+
+#### -MF
+
+#### -Wa
+
+#### -a
+
+#### -ad
+
+#### -alms=
+
+#### -o
+
 ## Appendix
 
 #### GNU
