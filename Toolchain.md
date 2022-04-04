@@ -19,12 +19,6 @@ $ arm-none-eabi-objcopy -O ihex _build/my_little_rtos.elf _build/my_little_rtos.
 $ arm-none-eabi-objcopy -O binary -S _build/my_little_rtos.elf _build/my_little_rtos.bin
 ```
 
-### Command #2: Generating object files from C
-
-```bash
-$ arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard  -I drivers/CMSIS/Core/Include -I drivers/Device/ST/STM32L4xx/Include  -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF"_build/main.d" -Wa,-a,-ad,-alms=_build/main.lst main.c -o _build/main.o
-```
-
 #### -c
 According to the [linux man pages](https://linux.die.net/man/1/gcc),
 > **Compile or assemble the source files, but do not link.** The linking stage simply is not done. The ultimate output is in the form of an object file for each source file.
@@ -71,37 +65,150 @@ Point Extension (FPv4-SP). It provides floating-point computation functionality 
 the ANSI/IEEE Std 754-2008, IEEE Standard for Binary Floating-Point Arithmetic, referred to as the
 IEEE 754 standard.
 
-#### -mfloat-abi=
+#### -mfloat-abi=name
+According to the [linux man pages](https://www.man7.org/linux/man-pages/man1/gcc.1.html),
+> Specifies which floating-point ABI to use.  Permissible values are: soft, softfp and hard.
+>
+> Specifying soft causes GCC to generate output containing library calls for floating-point operations.  softfp allows the generation of code using hardware floating-point instructions, but still uses the soft-float calling conventions.  hard allows generation of floating-point instructions and uses FPU-specific calling conventions.
+>
+> The default depends on the specific target configuration. Note that the hard-float and soft-float ABIs are not link-compatible; you must compile your entire program with the same ABI, and link with a compatible set of libraries.
 
-#### -I
+The STM32WB has a Cortex-M4 built into it which has floating point hardware. As a result, we'll set this flag to `hard` so we can take advantage of the efficency gain we'll get by using the built in hardware.
+
+#### -I *dir* (-iquote -isystem -idirafter)
+The `-I` flag specifies directories to search for header files and other files for the compiler. You could think of the `I` standing for include.
+
+According to the [linux man pages](https://www.man7.org/linux/man-pages/man1/gcc.1.html),
+
+> Add the directory dir to the list of directories to be searched for header files during preprocessing.  If dir begins with = or $SYSROOT, then the = or $SYSROOT is replaced by the sysroot prefix; see --sysroot and -isysroot.
+>
+> Directories specified with -iquote apply only to the quote form of the directive, "#include "file"".  Directories specified with -I, -isystem, or -idirafter apply to lookup for both the "#include "file"" and "#include <file>" directives.
+>
+> You can specify any number or combination of these options on the command line to search for header files in several directories.  The lookup order is as follows:
+> 1.  For the quote form of the include directive, the directory of the current file is searched first.
+> 2.  For the quote form of the include directive, the directories specified by -iquote options are searched in left-to-right order, as they appear on the command line.
+> 3.  Directories specified with -I options are scanned in left-to-right order.
+> 4.  Directories specified with -isystem options are scanned in left-to-right order.
+> 5.  Standard system directories are scanned.
+> 6.  Directories specified with -idirafter options are scanned in left-to-right order.
+>
+> You can use -I to override a system header file, substituting your own version, since these directories are searched before the standard system header file directories.  However, you should not use this option to add directories that contain vendor-supplied system header files; use -isystem for that.
+>
+> The -isystem and -idirafter options also mark the directory as a system directory, so that it gets the same special treatment that is applied to the standard system directories.
+>
+> If a standard system include directory, or a directory specified with -isystem, is also specified with -I, the -I option is ignored.  The directory is still searched but as a system directory at its normal position in the system include chain.  This is to ensure that GCC's procedure to fix buggy system headers and the ordering for the "#include_next" directive are not inadvertently changed.  If you really need to change the search order for system directories, use the -nostdinc and/or -isystem options.
 
 #### -Og
+The -Og flag is one of the many flags that instruct the compiler on how to optimize the code. The different options are
+
+- `-O0`: No optimization
+- `-O1`: Optimize. Compilation will take more time and more memory for large functions.
+- `-O2`: Optimize even more! Performs nearly all supported optimizations that do not involve a space-speed tradeoff.
+- `-O3`: Optimize soooo much! Turns on basically all optimizations. Focuses on optimizing for speed, not space.
+- `-Os`: Optimize for size. Enables all `-O2` optimizatoins except for the ones that often increase the size of the binary.
+- `-Ofast`: Disregard strict standards compliance and optimizes for speed. It enables all `-O3` optimizations in additional to optimizations that are not valid for all standard-compliant programs.
+- `-Og`: Optimize debugging experience.
+
+Each optimization flag turns on a large set of flags which specify specific optimizations for the compiler to make. To see more about each optimization checkout the *Options That Control Optimization* section of the [online linux man pages](https://www.man7.org/linux/man-pages/man1/gcc.1.html).
+
+According to the man pages,
+
+>`-Og` should be the optimization level of choice for the standard edit-compile-debug cycle, offering a reasonable level of optimization while maintaining fast compilation and a good debugging experience.  It is a better choice than `-O0` for producing debuggable code because some compiler passes that collect debug information are disabled at `-O0`.
+>
+> Like `-O0`, `-Og` completely disables a number of optimization passes so that individual options controlling them have no effect.  Otherwise `-Og` enables all `-O1` optimization flags except for those that may interfere with debugging.
 
 #### -Wall
+According to the [linux man pages](https://www.man7.org/linux/man-pages/man1/gcc.1.html)
 
-#### -fdata-sections
+> This enables all the warnings about constructions that some users consider questionable, and that are easy to avoid (or modify to prevent the warning), even in conjunction with macros.  This also enables some language-specific warnings described in C++ Dialect Options and Objective-C and Objective-C++ Dialect Options.
 
-#### -ffunction-sections
+To see a list of all the warning flags that the `-Wall` flag turns on, check out the linux man pages linked above.
+
+#### -fdata-sections -ffunction-sections
+According to the [linx man pages](),
+
+> Place each function or data item into its own section in the output file if the target supports arbitrary sections.  The name of the function or the name of the data item determines the section's name in the output file.
+>
+> Use these options on systems where the linker can perform optimizations to improve locality of reference in the instruction space.  Most systems using the ELF object format have linkers with such optimizations.  On AIX, the linker rearranges sections (CSECTs) based on the call graph.  The performance impact varies.
+>
+> Together with a linker garbage collection (linker `--gc-sections` option) these options may lead to smaller statically-linked executables (after stripping).
+>
+> On ELF/DWARF systems these options do not degenerate the quality of the debug information.  There could be issues with other object files/debug info formats.
+>
+> Only use these options when there are significant benefits from doing so.  When you specify these options, the assembler and linker create larger object and executable files and are also slower.  These options affect code generation.  They prevent optimizations by the compiler and assembler using relative locations inside a translation unit since the locations are unknown until link time.  An example of such an optimization is relaxing calls to short call instructions.
+
+The STM32CubeMX software generates a linker script for the specific microcontroller inaddition the `Makefile` that generate the command with these flags. As a result, it's pretty safe to say that the linker script is performing optimizations to improve locality of reference in the instruction space. In addition, these commands generate `.elf` files which increases the likeliness we are getting performance benefits from using the flags to enable linker optimizations.
 
 #### -g
 
-#### -gdwarf-2
+According to the [linux man pages](https://www.man7.org/linux/man-pages/man1/gcc.1.html),
 
-#### -MMD
+> Produce debugging information in the operating system's native format (stabs, COFF, XCOFF, or DWARF).  GDB can work with this debugging information.
+>
+> On most systems that use stabs format, `-g` enables use of extra debugging information that only GDB can use; this extra information makes debugging work better in GDB but probably makes other debuggers crash or refuse to read the program. If you want to control for certain whether to generate the extra information, use `-gstabs+`, `-gstabs`, `-gxcoff+`, `-gxcoff`, or `-gvms`.
 
-#### -MP
+#### -gdwarf-*version*
+According to the [linux man pages](https://www.man7.org/linux/man-pages/man1/gcc.1.html),
 
-#### -MF
+> Produce debugging information in DWARF format (if that is supported). The value of version may be either 2, 3, 4 or 5; the default version for most targets is 4.  DWARF Version 5 is only experimental.
+>
+> Note that with DWARF Version 2, some ports require and always use some non-conflicting DWARF 3 extensions in the unwind tables.
+>
+> Version 4 may require GDB 7.0 and -fvar-tracking-assignments for maximum benefit.
+>
+> GCC no longer supports DWARF Version 1, which is substantially different than Version 2 and later.  For historical reasons, some other DWARF-related options such as -fno-dwarf2-cfi-asm) retain a reference to DWARF Version 2 in their names, but apply to all currently-supported versions of DWARF.
 
-#### -Wa
+#### -MMD -MP -MF
+All of these flags instruct the preprocessor to output text that `make` can use to figure out what dependencies are required for each file. In my opinion, the details of these commands are not super important for what we are doing in STEP. If you'd like to learn more about them checkout the *Options Controlling the Preprocessor* section of the [online linux man pages](https://www.man7.org/linux/man-pages/man1/gcc.1.html). 
+,-a,-ad,-alms=_build/main.lst main.c
+#### -Wa,*options*
 
-#### -a
+According to the [linux man pages](https://www.man7.org/linux/man-pages/man1/gcc.1.html),
 
-#### -ad
+> Pass *option* as an option to the assembler.  If *option* contains commas, it is split into multiple options at the commas.
 
-#### -alms=
+The `Makefile` generated by the STM32CubeMX calls the following options
+```bash
+-Wa,-a,-ad,-alms=_build/main.lst main.c
+```
 
-#### -o
+These arguments are used to generate listing files (`.lst`). They are used to understand low-level details of the code after being compiled.
+
+According to the [linux man pages](https://man7.org/linux/man-pages/man1/as.1.html) for the GNU assembler,
+
+> `-a`: Turn on listings, in any of a variety of ways:
+> - `-ad`: Omit debugging directives
+> - `-al`: Include assembly
+> - `-am`: Include macro expansions
+> - `-as`: Include symbols
+> - `=file`: Set the name of the listing file
+>
+> You may combine these options; for example, use `-aln` for assembly listing without forms processing.  The `=file` option, if used, must be the last one.  By itself, `-a` defaults to `-ahls`.
+
+#### -o *file*
+According to the [linux man pages](https://www.man7.org/linux/man-pages/man1/gcc.1.html),
+
+> Place output in file file.  This applies to whatever sort of output is being produced, whether it be an executable file, an object file, an assembler file or preprocessed C code.
+>
+> If -o is not specified, the default is to put an executable file in a.out, the object file for source.suffix in source.o, its assembler file in source.s, a precompiled header file in source.suffix.gch, and all preprocessed C source on standard output.
+
+#### -x *language*
+
+According to the [linux man pages](https://www.man7.org/linux/man-pages/man1/gcc.1.html),
+> Specify explicitly the language for the following input files (rather than letting the compiler choose a default based on the file name suffix).  This option applies to all following input files until the next -x option. Possible values for language are:
+>
+> c, c-header, cpp-output
+> c++, c++-header, c++-cpp-output
+> objective-c, objective-c-header, objective-c-cpp-output
+> objective-c++, objective-c++-header, objective-c++-cpp-output
+> assembler, assembler-with-cpp
+> ada
+> d
+> f77,  f77-cpp-input, f95,  f95-cpp-input
+> go
+> brig
+
+This flag is used when we need to compile assembly files into object files. 
 
 ## Appendix
 
