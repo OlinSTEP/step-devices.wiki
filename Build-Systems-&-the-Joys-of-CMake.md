@@ -1,0 +1,3 @@
+## What is CMake?
+
+CMake is a build tool that can automatically create Makefiles that can run terminal commands which compile files into executables. Usually compiling files requires running a lot of long and confusing commands. What makes CMake so awesome is that you can configure CMake so it knows about all those confusing commands and then it runs them for you and you don't have to ever type them in again.
