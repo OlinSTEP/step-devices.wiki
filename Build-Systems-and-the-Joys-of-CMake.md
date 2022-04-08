@@ -7,7 +7,7 @@ A superbuild structure is a standard way of arranging a CMake project. According
 
 > One of the most important decisions is whether a project should be structured as a superbuild or as a regular project... The decision largely comes down to how the project wants to treat its dependencies and whether there is a desire and opportunity to absorb them directly or keep them isolated in their own sub-builds. 
 >
->Where dependencies do not use CMake as their build system, a superbuild tends to be the preferred structure. This treats each dependency as its own separate build, with the main project directing the overall sequence and the way details are passed from one dependency’s build to another. Each separate build is added to the main build using `ExternalProject`. 
+> Where dependencies do not use CMake as their build system, a superbuild tends to be the preferred structure. This treats each dependency as its own separate build, with the main project directing the overall sequence and the way details are passed from one dependency’s build to another. Each separate build is added to the main build using `ExternalProject`. 
 
 Originally we really wanted to use a superbuild for our project because there were A LOT of dependencies that this project was going to have. However, we found that it was much easier to include these dependencies using the `FetchContent` tool and specify how to build/include the projects ourselves. This was mostly because a lot of the libraries we want to use just include headers and it seems to be much easier to include these kind of libraries using the `FetchContent` tool rather than the `ExternalProject` tool.
 
@@ -86,4 +86,35 @@ make
 
 You've done it! At this point you should have (hopefully) successfully compiled blinky without any issue! The compiled executable should be located in the `build/projects/blinky` directory.
 
+## Adding a new project to the repository
 
+To add a new project to the STEP repository first make a new folder in the `projects` directory for your project.
+```
+mkdir projects/[NAME OF YOUR PROJECT]
+```
+
+Then make a `CMakeLists.txt` file in that folder to instruct CMake how it should compile your project. An example `CMakeLists.txt` file is shown below.
+
+```cmake
+# collect all of the source files
+file(GLOB C_SOURCE
+    [NAME OF A SOURCE FILE]
+    [NAME OF ANOTHER SOURCE FILE]
+)
+
+# specify a target for CMake to compile
+# the $<TARGET_OBJECTS:stm32wb> includes the system_stm32wbxx.c
+# and startup_stm32wb55xx_cm4.s to the list of files to be compiled/included
+# for the final executable
+add_executable([PROJECT NAME].elf
+    ${C_SOURCE}
+    $<TARGET_OBJECTS:stm32wb
+)
+
+# link any libraries (change as needed)
+target_link_libraries([PROJECT NAME].elf
+    PRIVATE cmsis_device_wb
+)
+```
+
+Now you're ready to compile your project! Easy as that! Check out the [So you wanna build the blinky sketch...](Build-Systems-and-the-Joys-of-CMake/#so-you-wanna-build-the-blinky-sketch) for instructions on how to compile your project. Just replace `blinky` with the name of your project folder.
