@@ -1,3 +1,89 @@
-## What is CMake?
+## How does it work?
+CMake is a build tool that can automatically create Makefiles that can be used to run terminal commands to compile files into executables. Usually compiling files requires running a lot of long and confusing commands. What makes CMake so awesome is that you can configure CMake so it knows about all those confusing commands and then it runs them for you and you don't have to ever type them in again.
 
-CMake is a build tool that can automatically create Makefiles that can run terminal commands which compile files into executables. Usually compiling files requires running a lot of long and confusing commands. What makes CMake so awesome is that you can configure CMake so it knows about all those confusing commands and then it runs them for you and you don't have to ever type them in again.
+## How is our project structured?
+
+A superbuild structure is a standard way of arranging a CMake project. According to Craig Scott, author of *Professional CMake*,
+
+> One of the most important decisions is whether a project should be structured as a superbuild or as a regular project... The decision largely comes down to how the project wants to treat its dependencies and whether there is a desire and opportunity to absorb them directly or keep them isolated in their own sub-builds. 
+>
+>Where dependencies do not use CMake as their build system, a superbuild tends to be the preferred structure. This treats each dependency as its own separate build, with the main project directing the overall sequence and the way details are passed from one dependency’s build to another. Each separate build is added to the main build using `ExternalProject`. 
+
+Originally we really wanted to use a superbuild for our project because there were A LOT of dependencies that this project was going to have. However, we found that it was much easier to include these dependencies using the `FetchContent` tool and specify how to build/include the projects ourselves. This was mostly because a lot of the libraries we want to use just include headers and it seems to be much easier to include these kind of libraries using the `FetchContent` tool rather than the `ExternalProject` tool.
+
+As a result, we were stuck with using a nonsuperbuild. "Stuck" might also be a harsh word. It has turned out to be a great option for us. Let's take a look at the project structure.
+
+```
+step-devices
+├── CMakeLists.txt
+├── cmake
+│   └── arm-none-eabi-gcc.cmake
+├── dependencies
+│   ├── CMakeLists.txt
+│   ├── cmsis_core
+│   │   └── CMakeLists.txt
+│   └── cmsis_device_wb
+│       └── CMakeLists.txt
+├── projects
+│   ├── blinky
+│   │   ├── CMakeLists.txt
+│   │   ├── main.c
+│   │   └── README.md
+│   └── README.md
+└── README.md
+```
+
+In the top-level `CMakeLists.txt` we outline everything in the project using a structure suggested by Craig Scott.
+
+> ## Non-superbuild Structure (Craig Scott)
+> ### Preamble
+> This includes the most basic setup, such as the calls to cmake_minimum_required() and project(). It may also include some use of the FetchContent module to bring in things like toolchain files and CMake helper repositories. This section should typically be quite short.
+> ### Project wide setup
+> This high level section would do things like set some global properties and default variables, perhaps define some build options in the CMake cache and may include a small amount of logic to work out some things needed by the whole build. Setting default language standards, build types and various search paths is common in this section.
+> ### Dependencies
+> Bring in external dependencies so that they are available to the rest of the project. Rather than defining these in the top level CMakeLists.txt file, putting them in a dedicated directory is Cleaner and has robustness advantages.
+> ### Main build targets
+>This section should ideally just be one or more add_subdirectory() calls.
+> ### Tests
+> While unit tests may be embedded within the same directory structure as the main sources, integration tests may sit outside of this in their own separate area. These would be added after the main build targets.
+> ### Packaging
+> This should generally be the last thing the project defines, again ideally in its own subdirectory to help keep the top level uncluttered.
+
+The `cmake` folder is where we store all of our cmake modules. At this point the only thing we are keeping in there is our toolchain file which defines all the CMake variables required to use arm-gcc. It is not common to store the toolchain file in the `cmake` directory but it felt like a good place for it to be for now. We may change this later.
+
+The `dependencies` folder includes all the external libraries we use. Each external library gets its own subdirectory. Inside of each subdirectory is a single `CMakeLists.txt` file which explains how to build the library and specifies the targets we'll be using from that library in our project. One question you may be asking is, "why does each dependency get its own subdirectory? Each subdirectory only has one file. Wouldn't it be easier to give all those files unique names and keep them in the same directory? It would be so much easier to navigate through all of them!" The reason each dependency gets its own subdirectory is that CMake defines variable scope based on the folder it is defined in. By putting each dependency in a separate folder we are ensuring any variables used by one library don't bleed into another library and accidentally affect the way it's compiled.
+
+The `projects` folder is where the magic happens. That's where all of our "in-developement" projects go. This is the code we as a STEP class are writing will be. Each project gets its own folder. Inside each project folder is a `CMakeLists.txt` that specifies what are the source files that are appart of this project and what libraries need to be linked to this project in order to properly compile it. I'd recommend looking at the existing `CMakeLists.txt` in the `blinky` folder for a good example of how that works.
+
+## So you wanna build the blinky sketch...
+Here's how!
+
+
+### 1. Build the cmake files
+
+Create a new directory for the cmake files and `cd` into that directory.
+
+```
+mkdir build
+cd build
+```
+
+Once you're inside the build folder run the following cmake command to get everything setup.
+
+```
+cmake -DCMAKE_TOOLCHAIN_FILE=../cmake/arm-none-eabi-gcc.cmake ..
+```
+
+### 2. Compile the project
+
+Inside the `build` directory run the `make` command.
+
+```
+make
+```
+
+### 3. Celebrate
+
+You've done it! At this point you should have (hopefully) successfully compiled blinky without any issue! The compiled executable should be located in the `build/projects/blinky` directory.
+
+
