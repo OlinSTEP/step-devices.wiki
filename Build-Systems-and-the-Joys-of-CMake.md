@@ -17,17 +17,22 @@ As a result, we were stuck with using a nonsuperbuild. "Stuck" might also be a h
 step-devices
 ├── CMakeLists.txt
 ├── cmake
-│   └── arm-none-eabi-gcc.cmake
+│   ├── arm-none-eabi-gcc.cmake
+│   ├── stm32wb55xx.cmake
+│   ├── stm32cubewb_setup.cmake
+│   ├── stm32cubewb_files.cmake
+│   └── README.md
 ├── dependencies
 │   ├── CMakeLists.txt
-│   ├── cmsis_core
-│   │   └── CMakeLists.txt
-│   └── cmsis_device_wb
+│   └── stm32cubewb
 │       └── CMakeLists.txt
 ├── projects
 │   ├── blinky
+│   │   ├── config
+│   │   ├── inc
+│   │   ├── src
+│   │   │   └── main.c
 │   │   ├── CMakeLists.txt
-│   │   ├── main.c
 │   │   └── README.md
 │   └── README.md
 └── README.md
@@ -71,7 +76,7 @@ cd build
 Once you're inside the build folder run the following cmake command to get everything setup.
 
 ```
-cmake -DCMAKE_TOOLCHAIN_FILE=../cmake/arm-none-eabi-gcc.cmake ..
+cmake ..
 ```
 
 ### 2. Compile the project
@@ -96,24 +101,31 @@ mkdir projects/[NAME OF YOUR PROJECT]
 Then make a `CMakeLists.txt` file in that folder to instruct CMake how it should compile your project. An example `CMakeLists.txt` file is shown below.
 
 ```cmake
+include(stm32cubewb_setup)
+get_filename_component(project_name ${CMAKE_CURRENT_LIST_DIR} NAME)
+
 # collect all of the source files
-file(GLOB C_SOURCE
-    [NAME OF A SOURCE FILE]
-    [NAME OF ANOTHER SOURCE FILE]
+file(GLOB_RECURSE C_SOURCE
+    src/*.c
+)
+
+file(GLOB_RECUSE C_INCLUDE
+    inc/*.h
 )
 
 # specify a target for CMake to compile
-# the $<TARGET_OBJECTS:stm32wb> includes the system_stm32wbxx.c
-# and startup_stm32wb55xx_cm4.s to the list of files to be compiled/included
-# for the final executable
-add_executable([PROJECT NAME].elf
-    ${C_SOURCE}
-    $<TARGET_OBJECTS:stm32wb
+add_executable({project_name}.elf)
+
+stm32cubewb_setup(${project_name}.elf [LIST STM32CubeWB COMPONENTS]
+
+target_sources(${project_name}.elf
+    PUBLIC ${CMAKE_CURRENT_LIST_DIR}/inc
+    PUBLIC ${CMAKE_CURRENT_LIST_DIR}/config
 )
 
-# link any libraries (change as needed)
-target_link_libraries([PROJECT NAME].elf
-    PRIVATE cmsis_device_wb
+add_custom_target(${project_name}.bin ALL
+    COMMAND ${CMAKE_OBJCOPY} -O binary -S ${project_name}.elf ${project_name}.bin
+    DEPENDS ${project_name}.elf
 )
 ```
 
