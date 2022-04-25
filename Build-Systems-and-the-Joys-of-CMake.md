@@ -57,13 +57,13 @@ In the top-level `CMakeLists.txt` we outline everything in the project using a s
 ## A detailed explanation of structures unique to the STEP repository
 
 ### cmake
-The `cmake` folder is where we store all of our cmake modules. At this point the only thing we are keeping in there is our toolchain file which defines all the CMake variables required to use arm-gcc. It is not common to store the toolchain file in the `cmake` directory but it felt like a good place for it to be for now. We may change this later.
+The `cmake` folder is where we store all of our cmake modules. This includes a module that defines all the CMake variables required to use arm-gcc. It is not common to store the toolchain file in the `cmake` directory but it felt like a good place for it to be for now. We may change this later. It also includes modules which define a function that adds source files from the STM32CubeWB repository to a desired cmake target.
 
 ### dependencies
 The `dependencies` folder includes all the external libraries we use. Each external library gets its own subdirectory. Inside of each subdirectory is a single `CMakeLists.txt` file which explains how to build the library and specifies the targets we'll be using from that library in our project. One question you may be asking is, "why does each dependency get its own subdirectory? Each subdirectory only has one file. Wouldn't it be easier to give all those files unique names and keep them in the same directory? It would be so much easier to navigate through all of them!" The reason each dependency gets its own subdirectory is that CMake defines variable scope based on the folder it is defined in. By putting each dependency in a separate folder we are ensuring any variables used by one library don't bleed into another library and accidentally affect the way it's compiled.
 
 ### projects
-The `projects` folder is where the magic happens. That's where all of our "in-developement" projects go. This is the code we as a STEP class are writing will be. Each project gets its own folder. Inside each project folder is a `CMakeLists.txt` that specifies what are the source files that are appart of this project and what libraries need to be linked to this project in order to properly compile it. I'd recommend looking at the existing `CMakeLists.txt` in the `blinky` folder for a good example of how that works.
+The `projects` folder is where the magic happens. That's where all of our "in-developement" projects go. This is the code we as a STEP class are writing will be. Each project gets its own folder. Inside each project folder is a `CMakeLists.txt` that specifies what are the source files that are a part of this project and what libraries need to be linked to this project in order to properly compile it. I'd recommend looking at the existing `CMakeLists.txt` in the `blinky` folder for a good example of how that works.
 
 ## So you wanna build the blinky sketch...
 Here's how!
